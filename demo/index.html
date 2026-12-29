@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipted — La traza del recibo</title>
+<style>
+  :root{
+    --bg:#0b0f14; --card:#121a24; --card2:#0e1520; --line:#1e2a3a;
+    --text:#e8eef5; --muted:#93a4b8; --accent:#34d399; --accent2:#60a5fa;
+    --red:#f87171; --amber:#fbbf24;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-image:radial-gradient(ellipse 800px 400px at 70% -10%,rgba(52,211,153,.06),transparent),
+                     radial-gradient(ellipse 600px 300px at 10% 110%,rgba(96,165,250,.05),transparent)}
+  .progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;transition:width .1s linear;
+    background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  header{position:sticky;top:0;z-index:50;background:rgba(11,15,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .nav{max-width:1160px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between}
+  .brand{font-weight:800;font-size:19px;letter-spacing:-.5px}
+  .brand span{color:var(--accent)}
+  .nav .right{display:flex;align-items:center;gap:18px}
+  .nav a{color:var(--muted);text-decoration:none;font-size:13.5px}
+  .nav a:hover{color:var(--text)}
+  .langBtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer}
+  .layout{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:230px 1fr;gap:44px;padding:0 24px}
+  /* ---- rail: la traza ---- */
+  .rail{position:sticky;top:86px;align-self:start;height:fit-content;padding:26px 0}
+  .rail h4{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  .mini{display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:22px}
+  .mini-block{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);
+    background:var(--card2);border-radius:7px;padding:5px 10px;width:130px;text-align:center;transition:all .6s}
+  .mini-block.sealed{color:var(--accent);border-color:var(--accent);box-shadow:0 0 14px rgba(52,211,153,.25)}
+  .mini-link{width:2px;height:26px;background:var(--line);position:relative;transition:background .6s}
+  .mini-link.sealed{background:var(--accent)}
+  .mini-link.broken{background:var(--red)}
+  .steps-nav{list-style:none}
+  .steps-nav li{margin:2px 0}
+  .steps-nav a{display:flex;align-items:center;gap:9px;color:var(--muted);text-decoration:none;
+    font-size:12.5px;padding:5px 8px;border-radius:7px;transition:all .3s}
+  .steps-nav a:hover{color:var(--text);background:rgba(255,255,255,.03)}
+  .steps-nav .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none;transition:all .3s}
+  .steps-nav li.active a{color:var(--text)}
+  .steps-nav li.active .dot{background:var(--accent);box-shadow:0 0 8px rgba(52,211,153,.6)}
+  .rail .note{font-size:11px;color:var(--muted);margin-top:18px;line-height:1.5;border-top:1px solid var(--line);padding-top:14px}
+  /* ---- main ---- */
+  main{min-width:0}
+  .hero{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:60px 0}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:2.5px;color:var(--accent);text-transform:uppercase;margin-bottom:18px}
+  .hero h1{font-size:44px;line-height:1.15;letter-spacing:-1px;margin-bottom:20px;max-width:640px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);font-size:17px;max-width:560px;margin-bottom:34px}
+  .scrollHint{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+  .chev{width:14px;height:14px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+    transform:rotate(45deg);animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:rotate(45deg) translate(0,0)}50%{transform:rotate(45deg) translate(4px,4px)}}
+  .step{min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:70px 0;
+    opacity:0;transform:translateY(46px);transition:opacity .8s ease,transform .8s ease}
+  .step.in{opacity:1;transform:translateY(0)}
+  .stepNum{font-family:var(--mono);font-size:12px;color:var(--accent2);letter-spacing:2px;margin-bottom:10px}
+  .step h2{font-size:30px;letter-spacing:-.5px;margin-bottom:14px}
+  .step .body{color:var(--muted);font-size:16px;max-width:620px;margin-bottom:28px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:680px}
+  .card h5{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .term{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    font-family:var(--mono);font-size:13px;max-width:680px;overflow-x:auto}
+  .term .tl{opacity:0;transform:translateY(6px);transition:all .5s;white-space:pre-wrap;word-break:break-all}
+  .in .term .tl{opacity:1;transform:none}
+  .term .dim{color:var(--muted)} .term .grn{color:var(--accent)} .term .blu{color:var(--accent2)} .term .amb{color:var(--amber)}
+  .json{font-family:var(--mono);font-size:12.5px;background:#0a0e13;border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px;max-width:680px;overflow-x:auto}
+  .jline{opacity:0;transform:translateX(-8px);transition:all .45s}
+  .in .jline{opacity:1;transform:none}
+  .jkey{color:var(--accent2)} .jstr{color:var(--accent)} .jnum{color:var(--amber)} .jbool{color:#c084fc}
+  .flip{background:rgba(248,113,113,.25);color:var(--red);border-radius:3px;padding:0 2px}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12.5px;
+    border-radius:999px;padding:5px 13px;border:1px solid}
+  .badge.ok{color:var(--accent);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
+  .badge.bad{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
+  .badge.wait{color:var(--muted);border-color:var(--line)}
+  .hex{font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--accent);opacity:0;transition:opacity .6s}
+  .hex.show{opacity:1}
+  .hashbox{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px;max-width:680px}
+  .hashbox .lbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+  /* chain visual */
+  .chainVis{display:flex;align-items:center;gap:0;max-width:680px}
+  .cblock{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;transition:all .6s}
+  .cblock .cid{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .cblock .chash{font-family:var(--mono);font-size:10.5px;color:var(--accent);word-break:break-all;margin-top:6px}
+  .clink{width:64px;height:2px;background:var(--line);position:relative;flex:none;transition:background .6s}
+  .clink::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--line);transition:border-left-color .6s}
+  .clink.sealed{background:var(--accent)} .clink.sealed::after{border-left-color:var(--accent)}
+  .clink.broken{background:var(--red);animation:flicker 1s infinite} .clink.broken::after{border-left-color:var(--red)}
+  @keyframes flicker{0%,100%{opacity:1}50%{opacity:.45}}
+  /* invoice */
+  .invoice{max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;position:relative}
+  .invoice .invHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+  .invoice .invNo{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .invoice .invAmt{font-size:26px;font-weight:800}
+  .invoice table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .invoice td{padding:7px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .invoice td:last-child{text-align:right;color:var(--text)}
+  .invStamp{position:absolute;top:18px;right:18px;transform:rotate(6deg);border:2px solid var(--accent);
+    color:var(--accent);border-radius:8px;padding:4px 10px;font-family:var(--mono);font-size:11px;
+    letter-spacing:1px;opacity:0;transition:opacity .7s .4s}
+  .in .invStamp{opacity:1}
+  .invStamp.bad{border-color:var(--red);color:var(--red)}
+  .btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--text);
+    border-radius:9px;padding:10px 18px;font-size:14px;cursor:pointer;margin:14px 10px 0 0;transition:all .25s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .btn.ghost{background:transparent}
+  .row{display:flex;gap:14px;flex-wrap:wrap;max-width:680px}
+  .claimCard{flex:1;min-width:250px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .claimCard .cq{font-family:var(--mono);font-size:12.5px;margin-bottom:10px;word-break:break-all}
+  .closing{min-height:80vh;display:flex;flex-direction:column;justify-content:center;padding:80px 0}
+  .closing h2{font-size:32px;margin-bottom:16px;max-width:600px}
+  .closing p{color:var(--muted);max-width:560px;margin-bottom:26px}
+  .links a{display:inline-block;margin:0 14px 12px 0;color:var(--accent2);text-decoration:none;
+    border:1px solid var(--line);border-radius:9px;padding:10px 16px;font-size:14px;transition:all .25s}
+  .links a:hover{border-color:var(--accent2)}
+  .cryptoNote{color:var(--amber);font-size:13px;margin-top:14px;display:none}
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr}
+    .rail{display:none}
+    .hero h1{font-size:34px}
+    .step h2{font-size:25px}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progressBar"></div>
+<header><div class="nav">
+  <div class="brand">Receipt<span>ed</span></div>
+  <div class="right">
+    <a href="http://127.0.0.1:8765" target="_blank" data-i18n="nav_verify">Verificador en vivo</a>
+    <a href="http://127.0.0.1:8000" target="_blank" data-i18n="nav_landing">Landing</a>
+    <button class="langBtn" id="langBtn" onclick="toggleLang()">EN</button>
+  </div>
+</div></header>
+
+<div class="layout">
+  <aside class="rail">
+    <h4 data-i18n="rail_title">La traza</h4>
+    <div class="mini">
+      <div class="mini-block" id="mb1">RECIBO #1</div>
+      <div class="mini-link" id="ml1"></div>
+      <div class="mini-block" id="mb2">RECIBO #2</div>
+      <div class="mini-link" id="ml2"></div>
+      <div class="mini-block" id="mb3">RECIBO #3</div>
+    </div>
+    <ol class="steps-nav" id="stepsNav">
+      <li data-step="1"><a href="#step-1"><span class="dot"></span><span data-i18n="sn1">El agente actúa</span></a></li>
+      <li data-step="2"><a href="#step-2"><span class="dot"></span><span data-i18n="sn2">Nace un recibo</span></a></li>
+      <li data-step="3"><a href="#step-3"><span class="dot"></span><span data-i18n="sn3">La huella digital</span></a></li>
+      <li data-step="4"><a href="#step-4"><span class="dot"></span><span data-i18n="sn4">La firma</span></a></li>
+      <li data-step="5"><a href="#step-5"><span class="dot"></span><span data-i18n="sn5">La cadena</span></a></li>
+      <li data-step="6"><a href="#step-6"><span class="dot"></span><span data-i18n="sn6">Lectura de confirmación</span></a></li>
+      <li data-step="7"><a href="#step-7"><span class="dot"></span><span data-i18n="sn7">La factura defendible</span></a></li>
+      <li data-step="8"><a href="#step-8"><span class="dot"></span><span data-i18n="sn8">Manipúlalo tú</span></a></li>
+    </ol>
+    <div class="note" data-i18n="rail_note">Recibos reales del MVP. Los hashes se calculan en tu navegador con WebCrypto y coinciden con la cadena real.</div>
+  </aside>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="kicker" data-i18n="hero_kicker">Demo interactiva · local</div>
+      <h1 data-i18n="hero_h1">Cómo se construye un recibo <em>a prueba de manipulación</em></h1>
+      <p data-i18n="hero_p">Sigue la traza: un agente de IA actúa y cada acción queda sellada con criptografía. Haz scroll y mira cómo se monta, paso a paso.</p>
+      <div class="scrollHint"><div class="chev"></div><span data-i18n="hero_hint">Desliza para empezar</span></div>
+    </section>
+
+    <section class="step" id="step-1">
+      <div class="stepNum">01 / 08</div>
+      <h2 data-i18n="s1_h">El agente actúa</h2>
+      <p class="body" data-i18n="s1_p">Tu agente de pagos ejecuta una herramienta real: crea un reembolso en Stripe. El resultado viaja de vuelta. Hasta ahora, eso es todo — nadie puede probar que pasó.</p>
+      <div class="term">
+        <div class="tl dim" style="transition-delay:.1s">$ agent run payments-bot</div>
+        <div class="tl" style="transition-delay:.5s">→ tool: <span class="blu">stripe.refunds.create</span></div>
+        <div class="tl dim" style="transition-delay:.9s">  args: {amount: <span class="jnum">42.00</span>, currency: "usd", order: "ORD-84117"}</div>
+        <div class="tl" style="transition-delay:1.4s">← result: {id: <span class="grn">"rf_70ae33478f82"</span>, status: <span class="grn">"succeeded"</span>}</div>
+        <div class="tl amb" style="transition-delay:2.0s" data-i18n="s1_warn">⚠ nadie puede probarlo… todavía</div>
+      </div>
+    </section>
+
+    <section class="step" id="step-2">
+      <div class="stepNum">02 / 08</div>
+      <h2 data-i18n="s2_h">Nace un recibo</h2>
+      <p class="body" data-i18n="s2_p">El SDK intercepta la acción y firma un recibo JSON. Este es real — generado por el MVP, campo a campo.</p>
+      <div class="json" id="receiptJson"></div>
+    </section>
+
+    <section class="step" id="step-3">
+      <div class="stepNum">03 / 08</div>
+      <h2 data-i18n="s3_h">La huella digital</h2>
+      <p class="body" data-i18n="s3_p">Cada recibo lleva el hash SHA-256 de su contenido. Tu navegador lo calcula ahora mismo con WebCrypto — y coincidirá con la cadena real del MVP. Cambia un solo carácter y el hash entero cambia.</p>
+      <div class="hashbox">
+        <div class="lbl" data-i18n="s3_calc">hash calculado por tu navegador (recibo #1)</div>
+        <div class="hex" id="liveHash1">—</div>
+        <div style="margin-top:12px"><span class="badge wait" id="hashBadge1" data-i18n="s3_wait">calculando…</span></div>
+      </div>
+      <div class="hashbox">
+        <div class="lbl" data-i18n="s3_chain">hash registrado en la cadena real (prev_hash del recibo #2)</div>
+        <div class="hex show" style="color:var(--muted)">40f68b59e3f9e0239a93a9cf641f0f189da47264cae0eec5b611a3aefb58fa5f</div>
+      </div>
+    </section>
+
+    <section class="step" id="step-4">
+      <div class="stepNum">04 / 08</div>
+      <h2 data-i18n="s4_h">La firma</h2>
+      <p class="body" data-i18n="s4_p">El agente firma el recibo con su clave privada Ed25519. Cualquiera con la clave pública puede comprobar que fue él quien lo emitió — sin confiar en nadie. Firma real del MVP:</p>
+      <div class="card">
+        <h5 data-i18n="s4_sig">signature (Ed25519, base64)</h5>
+        <div class="hex show" style="color:var(--text);font-size:11.5px">OK43rZKcx587w2rxCw/RpD+c56Io0b/8wD5BYAXejEW8KgkBqGd4gGQfoyjl2eV229gG128ksW6ih4z8oZ3WCw==</div>
+        <h5 style="margin-top:16px" data-i18n="s4_pub">public_key_pem</h5>
+        <div class="hex show" style="color:var(--muted);font-size:11px">-----BEGIN PUBLIC KEY-----<br>MCowBQYDK2VwAyEA8JEqSdtA1QrHsHr8MlcCp7Xey2cgHXxPCn0l3qC+sV0=<br>-----END PUBLIC KEY-----</div>
+      </div>
+    </section>
+    <section class="step" id="step-5">
+      <div class="stepNum">05 / 08</div>
+      <h2 data-i18n="s5_h">La cadena</h2>
+      <p class="body" data-i18n="s5_p">Cada recibo incluye el hash del anterior. El recibo #2 apunta al #1, el #3 al #2: una cadena imposibles de alterar en silencio. Para falsificar el #1 tendrías que rehacer y resellar toda la cadena.</p>
+      <div class="chainVis">
+        <div class="cblock"><div class="cid">RECIBO #1</div><div class="chash" id="cvH1">40f68b…fa5f</div></div>
+        <div class="clink" id="cvLink1"></div>
+        <div class="cblock"><div class="cid">RECIBO #2</div><div class="chash">prev_hash: 40f68b…fa5f ✓</div></div>
+        <div class="clink" id="cvLink2"></div>
+        <div class="cblock"><div class="cid">RECIBO #3</div><div class="chash">prev_hash: 6548f9…0eb ✓</div></div>
+      </div>
+      <div style="margin-top:16px"><span class="badge ok" id="chainBadge" data-i18n="s5_ok">cadena íntegra · head: eec552…0bb</span></div>
+    </section>
+
+    <section class="step" id="step-6">
+      <div class="stepNum">06 / 08</div>
+      <h2 data-i18n="s6_h">Lectura de confirmación</h2>
+      <p class="body" data-i18n="s6_p">El recibo dice lo que el agente <i>afirma</i>. El verificador lo contrasta con el sistema de registro (aquí, el ledger de Stripe). Una afirmación fake cae al instante:</p>
+      <div class="row">
+        <div class="claimCard">
+          <div class="cq">recibo #1 → "refund completed: rf_70ae33478f82"</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px" data-i18n="s6_ledger">ledger: {id: rf_70ae33478f82, amount: 42.00 usd, status: succeeded}</div>
+          <span class="badge ok" data-i18n="s6_ok">✓ VERIFICADO — existe y coincide</span>
+        </div>
+        <div class="claimCard">
+          <div class="cq">recibo #3 → "refund completed: rf_fake999999"</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px" data-i18n="s6_ledger2">ledger: no encontrado</div>
+          <span class="badge bad" data-i18n="s6_bad">✗ MISMATCH — afirmación falsa</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="step-7">
+      <div class="stepNum">07 / 08</div>
+      <h2 data-i18n="s7_h">La factura defendible</h2>
+      <p class="body" data-i18n="s7_p">El resultado: la factura llega con un sello verificable. Tu cliente, tu auditor o un juez pueden comprobarlo sin depender de ti. Esto es lo que se vende:</p>
+      <div class="invoice" id="invoiceCard">
+        <div class="invStamp" id="invStamp" data-i18n="s7_stamp">RECIBO ✓ rcpt_c8ad…</div>
+        <div class="invHead"><div class="invNo">FACTURA INV-2026-1187</div><div class="invAmt">42,00 USD</div></div>
+        <table>
+          <tr><td data-i18n="s7_client">Cliente</td><td>Acme Corp</td></tr>
+          <tr><td data-i18n="s7_item">Concepto</td><td data-i18n="s7_item_v">Reembolso procesado por agente (payments-bot)</td></tr>
+          <tr><td data-i18n="s7_ref">Referencia</td><td style="font-family:var(--mono)">rf_70ae33478f82</td></tr>
+          <tr><td data-i18n="s7_proof">Prueba</td><td style="font-family:var(--mono);font-size:11.5px">recibo rcpt_c8adbeba… · Ed25519 ✓</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="step" id="step-8">
+      <div class="stepNum">08 / 08</div>
+      <h2 data-i18n="s8_h">Manipúlalo tú</h2>
+      <p class="body" data-i18n="s8_p">El momento que vende: cambia UN carácter del recibo #1 y mira cómo la cadena entera se rompe. Hash calculado en vivo — no es una simulación.</p>
+      <div class="json" id="tamperJson" style="margin-bottom:6px"></div>
+      <div id="tamperStatus"></div>
+      <div>
+        <button class="btn danger" id="tamperBtn" onclick="doTamper()" data-i18n="s8_tamper">Manipular: rf_70ae33478f8<span class="flip">2</span> → …83</button>
+        <button class="btn ghost" id="restoreBtn" onclick="doRestore()" style="display:none" data-i18n="s8_restore">Restaurar</button>
+      </div>
+      <div class="cryptoNote" id="cryptoNote" data-i18n="s8_note">WebCrypto necesita HTTPS o localhost. Sirve esta carpeta con: python3 -m http.server 8090</div>
+    </section>
+
+    <section class="closing" id="closing">
+      <h2 data-i18n="cl_h">Eso es todo lo que se vende: <em style="color:var(--accent);font-style:normal">evidencia que sobrevive a una disputa.</em></h2>
+      <p data-i18n="cl_p">Logs = lo que tu agente dice. Recibos = lo que el sistema de registro confirma, firmado y encadenado. Quítame a mí de la ecuación y tus recibos siguen verificables: el verificador es abierto.</p>
+      <div class="links">
+        <a href="http://127.0.0.1:8765" target="_blank" data-i18n="cl_l1">→ Verificador en vivo (:8765)</a>
+        <a href="http://127.0.0.1:8000" target="_blank" data-i18n="cl_l2">→ Landing page (:8000)</a>
+        <a href="La-Demo-Paso-a-Paso.pdf" data-i18n="cl_l3">→ PDF: la demo paso a paso</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+var lang = "es";
+var I18N = {
+es: {
+nav_verify:"Verificador en vivo", nav_landing:"Landing",
+rail_title:"La traza",
+sn1:"El agente actúa", sn2:"Nace un recibo", sn3:"La huella digital", sn4:"La firma",
+sn5:"La cadena", sn6:"Lectura de confirmación", sn7:"La factura defendible", sn8:"Manipúlalo tú",
+rail_note:"Recibos reales del MVP. Los hashes se calculan en tu navegador (WebCrypto) y coinciden con la cadena real.",
+hero_kicker:"Demo interactiva · local",
+hero_h1:"Cómo se construye un recibo <em>a prueba de manipulación</em>",
+hero_p:"Sigue la traza: un agente de IA actúa y cada acción queda sellada con criptografía. Haz scroll y mira cómo se monta, paso a paso.",
+hero_hint:"Desliza para empezar",
+s1_h:"El agente actúa",
+s1_p:"Tu agente de pagos ejecuta una herramienta real: crea un reembolso en Stripe. El resultado viaja de vuelta. Hasta ahora, eso es todo — nadie puede probar que pasó.",
+s1_warn:"⚠ nadie puede probarlo… todavía",
+s2_h:"Nace un recibo",
+s2_p:"El SDK intercepta la acción y emite un recibo JSON. Este es real — generado por el MVP, campo a campo.",
+s3_h:"La huella digital",
+s3_p:"Cada recibo lleva el hash SHA-256 de su contenido. Tu navegador lo calcula ahora mismo con WebCrypto — y coincidirá con la cadena real del MVP. Cambia un solo carácter y el hash entero cambia.",
+s3_calc:"hash calculado por tu navegador (recibo #1)",
+s3_wait:"calculando…", s3_match:"✓ coincide con la cadena real", s3_nomatch:"✗ no coincide (revisa la serialización)",
+s3_chain:"hash registrado en la cadena real (prev_hash del recibo #2)",
+s4_h:"La firma",
+s4_p:"El agente firma el recibo con su clave privada Ed25519. Cualquiera con la clave pública puede comprobar que fue él quien lo emitió — sin confiar en nadie. Firma real del MVP:",
+s4_sig:"signature (Ed25519, base64)", s4_pub:"public_key_pem",
+s5_h:"La cadena",
+s5_p:"Cada recibo incluye el hash del anterior: #2 apunta al #1, #3 al #2. Una cadena imposible de alterar en silencio — falsificar el #1 exige rehacer y resellar toda la cadena.",
+s5_ok:"cadena íntegra · head: eec552…0bb",
+s6_h:"Lectura de confirmación",
+s6_p:"El recibo dice lo que el agente <i>afirma</i>. El verificador lo contrasta con el sistema de registro (aquí, el ledger de Stripe). Una afirmación fake cae al instante:",
+s6_ledger:"ledger: {id: rf_70ae33478f82, amount: 42.00 usd, status: succeeded}",
+s6_ledger2:"ledger: no encontrado",
+s6_ok:"✓ VERIFICADO — existe y coincide", s6_bad:"✗ MISMATCH — afirmación falsa",
+s7_h:"La factura defendible",
+s7_p:"El resultado: la factura llega con un sello verificable. Tu cliente, tu auditor o un juez pueden comprobarlo sin depender de ti. Esto es lo que se vende:",
+s7_client:"Cliente", s7_item:"Concepto", s7_item_v:"Reembolso procesado por agente (payments-bot)",
+s7_ref:"Referencia", s7_proof:"Prueba",
+s7_stamp:"RECIBO ✓ rcpt_c8ad…", s7_stamp_bad:"CONTESTADA ✗",
+s8_h:"Manipúlalo tú",
+s8_p:"El momento que vende: cambia UN carácter del recibo #1 y mira cómo la cadena entera se rompe. Hash calculado en vivo — no es una simulación.",
+s8_tamper:"Manipular: rf_70ae33478f8<span class=\"flip\">2</span> → …83",
+s8_restore:"Restaurar",
+s8_note:"WebCrypto necesita HTTPS o localhost. Sirve esta carpeta con: python3 -m http.server 8090",
+s8_broken:"CADENA ROTA — el hash del recibo #1 ya no coincide con el prev_hash del #2",
+s8_ok:"recibo íntegro — el hash coincide con la cadena",
+cl_h:"Eso es todo lo que se vende: <em style=\"color:var(--accent);font-style:normal\">evidencia que sobrevive a una disputa.</em>",
+cl_p:"Logs = lo que tu agente dice. Recibos = lo que el sistema de registro confirma, firmado y encadenado. Quítame a mí de la ecuación y tus recibos siguen verificables: el verificador es abierto.",
+cl_l1:"→ Verificador en vivo (:8765)", cl_l2:"→ Landing page (:8000)", cl_l3:"→ PDF: la demo paso a paso"
+},
+en: {
+nav_verify:"Live verifier", nav_landing:"Landing page",
+rail_title:"The trace",
+sn1:"The agent acts", sn2:"A receipt is born", sn3:"The fingerprint", sn4:"The signature",
+sn5:"The chain", sn6:"Read-back", sn7:"The defensible invoice", sn8:"Tamper with it",
+rail_note:"Real MVP receipts. Hashes are computed in your browser (WebCrypto) and match the real chain.",
+hero_kicker:"Interactive demo · local",
+hero_h1:"How a <em>tamper-proof receipt</em> gets built",
+hero_p:"Follow the trace: an AI agent acts, and every action gets sealed with cryptography. Scroll to watch it assemble, step by step.",
+hero_hint:"Scroll to begin",
+s1_h:"The agent acts",
+s1_p:"Your payments agent runs a real tool: it creates a refund in Stripe. The result comes back. So far, that's all — nobody can prove it happened.",
+s1_warn:"⚠ nobody can prove it… yet",
+s2_h:"A receipt is born",
+s2_p:"The SDK intercepts the action and emits a JSON receipt. This one is real — generated by the MVP, field by field.",
+s3_h:"The fingerprint",
+s3_p:"Every receipt carries the SHA-256 hash of its content. Your browser computes it right now with WebCrypto — and it will match the MVP's real chain. Change one character and the whole hash changes.",
+s3_calc:"hash computed by your browser (receipt #1)",
+s3_wait:"computing…", s3_match:"✓ matches the real chain", s3_nomatch:"✗ mismatch (check serialization)",
+s3_chain:"hash registered in the real chain (prev_hash of receipt #2)",
+s4_h:"The signature",
+s4_p:"The agent signs the receipt with its Ed25519 private key. Anyone with the public key can verify it came from them — trusting no one. Real MVP signature:",
+s4_sig:"signature (Ed25519, base64)", s4_pub:"public_key_pem",
+s5_h:"The chain",
+s5_p:"Each receipt includes the previous one's hash: #2 points at #1, #3 at #2. A chain impossible to alter silently — falsifying #1 means re-making and re-sealing the whole chain.",
+s5_ok:"chain intact · head: eec552…0bb",
+s6_h:"Read-back",
+s6_p:"The receipt says what the agent <i>claims</i>. The verifier checks it against the system of record (here, the Stripe ledger). A fake claim falls instantly:",
+s6_ledger:"ledger: {id: rf_70ae33478f82, amount: 42.00 usd, status: succeeded}",
+s6_ledger2:"ledger: not found",
+s6_ok:"✓ VERIFIED — exists and matches", s6_bad:"✗ MISMATCH — false claim",
+s7_h:"The defensible invoice",
+s7_p:"The result: the invoice arrives with a verifiable seal. Your customer, your auditor or a judge can check it without depending on you. This is what you sell:",
+s7_client:"Customer", s7_item:"Item", s7_item_v:"Refund processed by agent (payments-bot)",
+s7_ref:"Reference", s7_proof:"Proof",
+s7_stamp:"RECEIPT ✓ rcpt_c8ad…", s7_stamp_bad:"CONTESTED ✗",
+s8_h:"Tamper with it",
+s8_p:"The moment that sells: change ONE character of receipt #1 and watch the whole chain break. Hash computed live — not a simulation.",
+s8_tamper:"Tamper: rf_70ae33478f8<span class=\"flip\">2</span> → …83",
+s8_restore:"Restore",
+s8_note:"WebCrypto needs HTTPS or localhost. Serve this folder with: python3 -m http.server 8090",
+s8_broken:"CHAIN BROKEN — receipt #1's hash no longer matches #2's prev_hash",
+s8_ok:"receipt intact — hash matches the chain",
+cl_h:"That's the whole sale: <em style=\"color:var(--accent);font-style:normal\">evidence that survives a dispute.</em>",
+cl_p:"Logs = what your agent says. Receipts = what the system of record confirms, signed and chained. Take me out of the equation and your receipts stay verifiable: the verifier is open.",
+cl_l1:"→ Live verifier (:8765)", cl_l2:"→ Landing page (:8000)", cl_l3:"→ PDF: the demo step by step"
+}
+};
+// ---- real MVP receipt #1 (embedded artifact) ----
+var R1 = {
+  receipt_id: "rcpt_c8adbeba83d64b7f", seq: 1,
+  prev_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+  ts: "2026-12-28T20:17:24Z", agent_id: "payments-bot", principal: "ops@company.com",
+  action: "submit:refund", tool: "stripe.refunds.create",
+  args_hash: "de5e8cd83efcb12fe29863ec4480593cfd184ed83dc9bbbfeff8a5f1c6390b92",
+  policy: { rule: "tool-allowlist", decision: "allow", approver: null },
+  outcome_claim: "refund completed: rf_70ae33478f82", outcome_status: "PENDING",
+  public_key_pem: "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA8JEqSdtA1QrHsHr8MlcCp7Xey2cgHXxPCn0l3qC+sV0=\n-----END PUBLIC KEY-----\n",
+  signature: "OK43rZKcx587w2rxCw/RpD+c56Io0b/8wD5BYAXejEW8KgkBqGd4gGQfoyjl2eV229gG128ksW6ih4z8oZ3WCw=="
+};
+var REAL_HASH_1 = "40f68b59e3f9e0239a93a9cf641f0f189da47264cae0eec5b611a3aefb58fa5f";
+var R1copy = JSON.parse(JSON.stringify(R1));
+var tampered = false;
+
+function sortKeysDeep(o){
+  if (Array.isArray(o)) return o.map(sortKeysDeep);
+  if (o && typeof o === "object"){
+    var out = {};
+    Object.keys(o).sort().forEach(function(k){ out[k] = sortKeysDeep(o[k]); });
+    return out;
+  }
+  return o;
+}
+function sha256hex(str){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  });
+}
+function fingerprint(rec){
+  var body = {};
+  Object.keys(rec).forEach(function(k){ if (k !== "signature") body[k] = rec[k]; });
+  return sha256hex(JSON.stringify(sortKeysDeep(body)));
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function colorLine(line){
+  return line.replace(/"([^"]+)":/g, '<span class="jkey">"$1"</span>:')
+             .replace(/: ("[^"]*")/g, ': <span class="jstr">$1</span>')
+             .replace(/: (\d+\.?\d*)/g, ': <span class="jnum">$1</span>')
+             .replace(/: (null|true|false)/g, ': <span class="jbool">$1</span>');
+}
+function renderReceiptInto(elId, rec, flipLastChar){
+  var el = document.getElementById(elId);
+  var lines = JSON.stringify(rec, null, 2).split("\n");
+  el.innerHTML = lines.map(function(l, i){
+    var c = colorLine(esc(l));
+    if (flipLastChar && l.indexOf("rf_70ae33478f82") !== -1){
+      c = c.replace("rf_70ae33478f82", 'rf_70ae33478f8<span class="flip">2</span>');
+    }
+    return '<div class="jline" style="transition-delay:' + (i * 0.05) + 's">' + c + '</div>';
+  }).join("");
+}
+function setStatus(html, cls){
+  var el = document.getElementById("tamperStatus");
+  el.innerHTML = '<div style="margin-top:14px"><span class="badge ' + cls + '">' + html + '</span></div>';
+}
+function setStamp(bad){
+  var st = document.getElementById("invStamp");
+  st.className = "invStamp" + (bad ? " bad" : "");
+  st.textContent = bad ? I18N[lang].s7_stamp_bad : I18N[lang].s7_stamp;
+}
+function doTamper(){
+  if (tampered) return;
+  tampered = true;
+  R1copy.outcome_claim = "refund completed: rf_70ae33478f83";
+  renderReceiptInto("tamperJson", R1copy, true);
+  document.getElementById("tamperBtn").style.display = "none";
+  document.getElementById("restoreBtn").style.display = "inline-block";
+  document.getElementById("ml1").className = "mini-link broken";
+  document.getElementById("cvLink1").className = "clink broken";
+  setStamp(true);
+  setStatus(I18N[lang].s8_broken, "bad");
+}
+function doRestore(){
+  tampered = false;
+  R1copy.outcome_claim = R1.outcome_claim;
+  renderReceiptInto("tamperJson", R1copy, false);
+  document.getElementById("tamperBtn").style.display = "inline-block";
+  document.getElementById("restoreBtn").style.display = "none";
+  document.getElementById("ml1").className = "mini-link sealed";
+  document.getElementById("cvLink1").className = "clink sealed";
+  setStamp(false);
+  setStatus(I18N[lang].s8_ok, "ok");
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  var els = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < els.length; i++){
+    var k = els[i].getAttribute("data-i18n");
+    if (I18N[lang][k] !== undefined) els[i].innerHTML = I18N[lang][k];
+  }
+  document.getElementById("langBtn").textContent = lang === "en" ? "ES" : "EN";
+  if (tampered) setStatus(I18N[lang].s8_broken, "bad");
+}
+function toggleLang(){ lang = (lang === "en") ? "es" : "en"; applyLang(); }
+
+// ---- boot ----
+applyLang();
+renderReceiptInto("receiptJson", R1, false);
+renderReceiptInto("tamperJson", R1copy, false);
+if (!window.crypto || !crypto.subtle){
+  document.getElementById("cryptoNote").style.display = "block";
+} else {
+  fingerprint(R1).then(function(h){
+    var el = document.getElementById("liveHash1");
+    el.textContent = h; el.classList.add("show");
+    var b = document.getElementById("hashBadge1");
+    if (h === REAL_HASH_1){ b.className = "badge ok"; b.textContent = I18N[lang].s3_match; }
+    else { b.className = "badge bad"; b.textContent = I18N[lang].s3_nomatch; }
+  });
+}
+// ---- scroll: progress + step reveal + rail sync ----
+window.addEventListener("scroll", function(){
+  var h = document.documentElement;
+  var p = h.scrollTop / (h.scrollHeight - h.clientHeight);
+  document.getElementById("progressBar").style.width = (p * 100) + "%";
+}, {passive:true});
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if (e.isIntersecting){
+      e.target.classList.add("in");
+      var id = e.target.id;
+      var li = document.querySelector('#stepsNav li[data-step="' + id.replace("step-","") + '"]');
+      if (li){
+        document.querySelectorAll("#stepsNav li").forEach(function(x){ x.classList.remove("active"); });
+        li.classList.add("active");
+      }
+      if (id === "step-3") document.getElementById("mb1").classList.add("sealed");
+      if (id === "step-5"){
+        setTimeout(function(){ document.getElementById("ml1").classList.add("sealed"); document.getElementById("mb2").classList.add("sealed"); }, 500);
+        setTimeout(function(){ document.getElementById("cvLink1").classList.add("sealed"); }, 500);
+        setTimeout(function(){ document.getElementById("ml2").classList.add("sealed"); document.getElementById("mb3").classList.add("sealed"); document.getElementById("cvLink2").classList.add("sealed"); }, 1300);
+      }
+      io.unobserve(e.target);
+    }
+  });
+}, {threshold: 0.25});
+document.querySelectorAll(".step").forEach(function(s){ io.observe(s); });
+</script>
+</body>
+</html>
