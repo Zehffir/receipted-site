@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipted — La traza del recibo</title>
 <style>
@@ -141,8 +143,8 @@
 <header><div class="nav">
   <div class="brand">Receipt<span>ed</span></div>
   <div class="right">
-    <a href="http://127.0.0.1:8765" target="_blank" data-i18n="nav_verify">Verificador en vivo</a>
-    <a href="http://127.0.0.1:8000" target="_blank" data-i18n="nav_landing">Landing</a>
+    <a class="local-only" href="http://127.0.0.1:8765" target="_blank" rel="noopener noreferrer" data-i18n="nav_verify">Verificador en vivo</a>
+    <a class="local-only" href="http://127.0.0.1:8000" target="_blank" rel="noopener noreferrer" data-i18n="nav_landing">Landing</a>
     <button class="langBtn" id="langBtn" onclick="toggleLang()">EN</button>
   </div>
 </div></header>
@@ -289,8 +291,8 @@
       <h2 data-i18n="cl_h">Eso es todo lo que se vende: <em style="color:var(--accent);font-style:normal">evidencia que sobrevive a una disputa.</em></h2>
       <p data-i18n="cl_p">Logs = lo que tu agente dice. Recibos = lo que el sistema de registro confirma, firmado y encadenado. Quítame a mí de la ecuación y tus recibos siguen verificables: el verificador es abierto.</p>
       <div class="links">
-        <a href="http://127.0.0.1:8765" target="_blank" data-i18n="cl_l1">→ Verificador en vivo (:8765)</a>
-        <a href="http://127.0.0.1:8000" target="_blank" data-i18n="cl_l2">→ Landing page (:8000)</a>
+        <a class="local-only" href="http://127.0.0.1:8765" target="_blank" rel="noopener noreferrer" data-i18n="cl_l1">→ Verificador en vivo (:8765)</a>
+        <a class="local-only" href="http://127.0.0.1:8000" target="_blank" rel="noopener noreferrer" data-i18n="cl_l2">→ Landing page (:8000)</a>
         <a href="La-Demo-Paso-a-Paso.pdf" data-i18n="cl_l3">→ PDF: la demo paso a paso</a>
       </div>
     </section>
@@ -541,5 +543,6 @@ var io = new IntersectionObserver(function(entries){
 }, {threshold: 0.25});
 document.querySelectorAll(".step").forEach(function(s){ io.observe(s); });
 </script>
+<script>if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){var L=document.querySelectorAll(".local-only");for(var i=0;i<L.length;i++){L[i].parentNode.removeChild(L[i]);}}</script>
 </body>
 </html>
