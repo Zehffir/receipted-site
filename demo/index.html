@@ -82,6 +82,10 @@
   .badge.ok{color:var(--accent);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
   .badge.bad{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
   .badge.wait{color:var(--muted);border-color:var(--line)}
+  .jline.badline{background:rgba(248,113,113,.14);border-radius:6px;animation:tpulse .9s ease-in-out 2}
+  @keyframes tpulse{50%{background:rgba(248,113,113,.45)}}
+  @keyframes bpop{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .badge{animation:bpop .4s ease}
   .hex{font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--accent);opacity:0;transition:opacity .6s}
   .hex.show{opacity:1}
   .hashbox{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px;max-width:680px}
@@ -456,7 +460,14 @@ function doTamper(){
   if (tampered) return;
   tampered = true;
   R1copy.outcome_claim = "refund completed: rf_70ae33478f83";
-  renderReceiptInto("tamperJson", R1copy, true);
+  renderReceiptInto("tamperJson", R1copy, false);
+  var jl = document.querySelectorAll("#tamperJson .jline");
+  for (var i = 0; i < jl.length; i++){
+    if (jl[i].innerHTML.indexOf("rf_70ae33478f83") !== -1){
+      jl[i].classList.add("badline");
+      jl[i].innerHTML = jl[i].innerHTML.replace("rf_70ae33478f83", 'rf_70ae33478f8<span class="flip">3</span>');
+    }
+  }
   document.getElementById("tamperBtn").style.display = "none";
   document.getElementById("restoreBtn").style.display = "inline-block";
   document.getElementById("ml1").className = "mini-link broken";
