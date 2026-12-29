@@ -5,25 +5,24 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#f7f4ee">
 <link rel="canonical" href="https://receipted.eu/demo/">
 <title>Receipted — La traza del recibo</title>
 <style>
   :root{
-    --bg:#0b0f14; --card:#121a24; --card2:#0e1520; --line:#1e2a3a;
-    --text:#e8eef5; --muted:#93a4b8; --accent:#34d399; --accent2:#60a5fa;
-    --red:#f87171; --amber:#fbbf24;
+    --bg:#f7f4ee; --card:#ffffff; --card2:#efece4; --line:#d8d3c6;
+    --text:#1c1e22; --muted:#5b6066; --accent:#1f7a4d; --accent2:#1c1e22;
+    --red:#c0392b; --amber:#b7791f;
     --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
   body{background:var(--bg);color:var(--text);line-height:1.6;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background-image:radial-gradient(ellipse 800px 400px at 70% -10%,rgba(52,211,153,.06),transparent),
-                     radial-gradient(ellipse 600px 300px at 10% 110%,rgba(96,165,250,.05),transparent)}
+}
   .progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:60;transition:width .1s linear;
-    background:linear-gradient(90deg,var(--accent),var(--accent2))}
-  header{position:sticky;top:0;z-index:50;background:rgba(11,15,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+    background:var(--accent)}
+  header{position:sticky;top:0;z-index:50;background:rgba(247,244,238,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
   .nav{max-width:1160px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between}
   .brand{font-weight:800;font-size:19px;letter-spacing:-.5px}
   .brand span{color:var(--accent)}
@@ -38,7 +37,7 @@
   .mini{display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:22px}
   .mini-block{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);
     background:var(--card2);border-radius:7px;padding:5px 10px;width:130px;text-align:center;transition:all .6s}
-  .mini-block.sealed{color:var(--accent);border-color:var(--accent);box-shadow:0 0 14px rgba(52,211,153,.25)}
+  .mini-block.sealed{color:var(--accent);border-color:var(--accent);box-shadow:0 0 14px rgba(31,122,77,.25)}
   .mini-link{width:2px;height:26px;background:var(--line);position:relative;transition:background .6s}
   .mini-link.sealed{background:var(--accent)}
   .mini-link.broken{background:var(--red)}
@@ -46,10 +45,10 @@
   .steps-nav li{margin:2px 0}
   .steps-nav a{display:flex;align-items:center;gap:9px;color:var(--muted);text-decoration:none;
     font-size:12.5px;padding:5px 8px;border-radius:7px;transition:all .3s}
-  .steps-nav a:hover{color:var(--text);background:rgba(255,255,255,.03)}
+  .steps-nav a:hover{color:var(--text);background:rgba(0,0,0,.03)}
   .steps-nav .dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none;transition:all .3s}
   .steps-nav li.active a{color:var(--text)}
-  .steps-nav li.active .dot{background:var(--accent);box-shadow:0 0 8px rgba(52,211,153,.6)}
+  .steps-nav li.active .dot{background:var(--accent);box-shadow:0 0 8px rgba(31,122,77,.6)}
   .rail .note{font-size:11px;color:var(--muted);margin-top:18px;line-height:1.5;border-top:1px solid var(--line);padding-top:14px}
   /* ---- main ---- */
   main{min-width:0}
@@ -62,7 +61,7 @@
   .chev{width:14px;height:14px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
     transform:rotate(45deg);animation:bob 1.6s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:rotate(45deg) translate(0,0)}50%{transform:rotate(45deg) translate(4px,4px)}}
-  .step{min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:70px 0;
+  .step{min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:70px 0 70px 32px;
     opacity:0;transform:translateY(46px);transition:opacity .8s ease,transform .8s ease}
   .step.in{opacity:1;transform:translateY(0)}
   .stepNum{font-family:var(--mono);font-size:12px;color:var(--accent2);letter-spacing:2px;margin-bottom:10px}
@@ -79,15 +78,15 @@
     border-radius:10px;padding:16px 18px;max-width:680px;overflow-x:auto}
   .jline{opacity:0;transform:translateX(-8px);transition:all .45s}
   .in .jline{opacity:1;transform:none}
-  .jkey{color:var(--accent2)} .jstr{color:var(--accent)} .jnum{color:var(--amber)} .jbool{color:#c084fc}
-  .flip{background:rgba(248,113,113,.25);color:var(--red);border-radius:3px;padding:0 2px}
+  .jkey{color:var(--accent2)} .jstr{color:var(--accent)} .jnum{color:var(--amber)} .jbool{color:var(--red)}
+  .flip{background:rgba(192,57,43,.25);color:var(--red);border-radius:3px;padding:0 2px}
   .badge{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12.5px;
-    border-radius:999px;padding:5px 13px;border:1px solid}
-  .badge.ok{color:var(--accent);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.08)}
-  .badge.bad{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
+    border-radius:3px;padding:5px 13px;border:1px solid}
+  .badge.ok{color:var(--accent);border-color:rgba(31,122,77,.5);background:rgba(31,122,77,.08)}
+  .badge.bad{color:var(--red);border-color:rgba(192,57,43,.5);background:rgba(192,57,43,.08)}
   .badge.wait{color:var(--muted);border-color:var(--line)}
-  .jline.badline{background:rgba(248,113,113,.14);border-radius:6px;animation:tpulse .9s ease-in-out 2}
-  @keyframes tpulse{50%{background:rgba(248,113,113,.45)}}
+  .jline.badline{background:rgba(192,57,43,.14);border-radius:6px;animation:tpulse .9s ease-in-out 2}
+  @keyframes tpulse{50%{background:rgba(192,57,43,.45)}}
   @keyframes bpop{0%{transform:scale(.9)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
   .badge{animation:bpop .4s ease}
   .hex{font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--accent);opacity:0;transition:opacity .6s}
