@@ -55,6 +55,11 @@
   .badge{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;margin:14px 0}
   .badge.ok{background:rgba(52,211,153,.12);color:var(--accent);border:1px solid rgba(52,211,153,.4)}
   .badge.bad{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.4)}
+  .receipt .tv-ok{color:var(--accent)}
+  .receipt .tv-bad{color:var(--red);background:rgba(248,113,113,.16);border-radius:4px;padding:0 4px;animation:tpulse .9s ease-in-out 2}
+  .tamper-flag{color:var(--red);font-size:11px;font-weight:700;margin-left:8px}
+  @keyframes tpulse{50%{background:rgba(248,113,113,.5)}}
+  .demo-box.tampered{border-color:rgba(248,113,113,.55);box-shadow:0 0 0 3px rgba(248,113,113,.12)}
   .hashline{font-family:var(--mono);font-size:12px;color:var(--muted);margin:4px 0}
   .hashline b{color:var(--text)}
   .demo-controls{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
@@ -124,6 +129,7 @@
       <div class="hashline" id="hashSealed"></div>
       <div class="hashline" id="hashReceived"></div>
       <div class="invoice" id="invoiceLine" data-i18n="demo_inv_ok">Invoice INV-2026-0841 · Refund €49.00 · Status: <b style="color:var(--accent)">DEFENSIBLE</b> — verified against the system of record before billing.</div>
+      <p class="hashline" style="margin-bottom:10px" data-i18n="demo_hint">👇 Pulse “Tamper”: el importe se pone en rojo y el estado salta a VERIFICATION FAILED en el mismo acto. “Restore” devuelve la verdad.</p>
       <div class="demo-controls">
         <button class="btn" id="tamperBtn" onclick="tamper()" data-i18n="demo_tamper">🔧 Tamper: change €49.00 → €490.00</button>
         <button class="btn ghost" id="restoreBtn" onclick="restore()" data-i18n="demo_restore">↩ Restore original</button>
@@ -279,7 +285,14 @@ function sha256hex(str){
     return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
   });
 }
-function render(){ document.getElementById("receiptJson").textContent = JSON.stringify(R2, null, 2); }
+function render(){
+  var el = document.getElementById("receiptJson");
+  var bad = (R2.amount_eur !== R2orig.amount_eur);
+  var html = JSON.stringify(R2, null, 2).replace(/("amount_eur":\s*)([\d.]+)/g, function(m, k, v){
+    return k + '<span class="' + (bad ? "tv-bad" : "tv-ok") + '">' + v + "</span>" + (bad ? '<span class="tamper-flag">\u2190 tampered</span>' : "");
+  });
+  el.innerHTML = html;
+}
 function short(h){ return h ? h.slice(0,24) + "…" : "—"; }
 
 function verify(){
@@ -308,8 +321,8 @@ function refreshStatus(){
     }
   });
 }
-function tamper(){ R2.amount_eur = 490.00; render(); refreshStatus(); }
-function restore(){ R2.amount_eur = 49.00; render(); refreshStatus(); }
+function tamper(){ R2.amount_eur = 490.00; render(); refreshStatus(); var b=document.querySelector(".demo-box"); if(b) b.classList.add("tampered"); }
+function restore(){ R2.amount_eur = 49.00; render(); refreshStatus(); var b=document.querySelector(".demo-box"); if(b) b.classList.remove("tampered"); }
 function applyLang(){
   document.documentElement.lang = lang;
   var els = document.querySelectorAll("[data-i18n]");
