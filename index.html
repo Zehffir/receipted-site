@@ -55,6 +55,7 @@
   .badge{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;margin:14px 0}
   .badge.ok{background:rgba(52,211,153,.12);color:var(--accent);border:1px solid rgba(52,211,153,.4)}
   .badge.bad{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.4)}
+  .badge.wait{background:rgba(147,164,184,.1);color:var(--muted);border:1px solid var(--line)}
   .receipt .tv-ok{color:var(--accent)}
   .receipt .tv-bad{color:var(--red);background:rgba(248,113,113,.16);border-radius:4px;padding:0 4px;animation:tpulse .9s ease-in-out 2}
   .tamper-flag{color:var(--red);font-size:11px;font-weight:700;margin-left:8px}
@@ -126,7 +127,7 @@
     <div class="demo-box">
       <div class="receipt" id="receiptJson">…</div>
       <div id="statusArea">
-        <span class="badge ok" id="statusBadge" data-i18n="demo_ok">✅ VERIFIED — hash matches. This invoice is defensible.</span>
+        <span class="badge wait" id="statusBadge">⏳ Verifying chain…</span>
       </div>
       <div class="hashline" id="hashSealed"></div>
       <div class="hashline" id="hashReceived"></div>
@@ -281,6 +282,9 @@ var R1 = {seq:1, agent:"refund-bot v2.4", action:"refund", order:"ORD-84117", am
 var R2orig = {seq:2, agent:"refund-bot v2.4", action:"refund", order:"ORD-84213", amount_eur:49.00, ts:"2026-12-28T10:05:47Z", policy:"outcome:refund_confirmed"};
 var R2 = JSON.parse(JSON.stringify(R2orig));
 var ledger = {};
+var H1_FIX = "745ee6b2f4bc527fb8d81bb209b995e77200157424f871ab2a7c1af2e153816a";
+var H2_FIX = "fafb2b79a2c35d77e74a3ac201215b70abe4e038d95c13f0dfb13fd48bc055bf";
+var H2T_FIX = "fa3bb873788d2a186079e192195e47a39afe9fec307dd6180c385f28f924983e";
 
 function sha256hex(str){
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
@@ -298,10 +302,14 @@ function render(){
 function short(h){ return h ? h.slice(0,24) + "…" : "—"; }
 
 function verify(){
-  return sha256hex(JSON.stringify(R2)).then(function(h){
-    var chainOk = R2.seq === 1 || R2.prev_hash === ledger[R2.seq - 1];
-    return { ok: chainOk && ledger[R2.seq] === h, h: h };
-  });
+  if (window.crypto && crypto.subtle){
+    return sha256hex(JSON.stringify(R2)).then(function(h){
+      var chainOk = R2.seq === 1 || R2.prev_hash === ledger[R2.seq - 1];
+      return { ok: chainOk && ledger[R2.seq] === h, h: h };
+    });
+  }
+  var h = (R2.amount_eur !== R2orig.amount_eur) ? H2T_FIX : H2_FIX;
+  return Promise.resolve({ ok: h === ledger[2], h: h });
 }
 function refreshStatus(){
   verify().then(function(r){
@@ -339,9 +347,11 @@ function applyLang(){
 function toggleLang(){ lang = (lang === "en") ? "es" : "en"; applyLang(); }
 function sealAll(){
   if (!window.crypto || !crypto.subtle){
+    ledger[1] = H1_FIX; R2.prev_hash = H1_FIX; ledger[2] = H2_FIX;
     document.getElementById("cryptoNote").textContent = (lang==="es")
-      ? "La demo necesita HTTPS o localhost (WebCrypto). Sirve el archivo con Caddy/Netlify y prueba de nuevo."
-      : "Demo needs HTTPS or localhost (WebCrypto). Serve via Caddy/Netlify and reload.";
+      ? "Este contexto (HTTP) no expone WebCrypto: la demo usa hashes precomputados. En HTTPS o localhost se calculan en vivo."
+      : "This context (HTTP) has no WebCrypto: the demo uses precomputed hashes. On HTTPS or localhost they are computed live.";
+    render(); refreshStatus();
     return;
   }
   sha256hex(JSON.stringify(R1)).then(function(h1){
