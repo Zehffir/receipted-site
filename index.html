@@ -94,8 +94,14 @@
   .proof-card{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:22px}
   .proof-card h3{font-size:15px;margin-bottom:10px}
   .proof-card .hashline{font-size:12.5px}
-  @media(max-width:720px){.hero h1{font-size:32px}.nav a:not(.btn){display:none}.nav a.btn{display:inline-block;margin-left:10px}.hero-grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.grid3 .card:nth-child(2),.grid3 .card:nth-child(3){margin-top:0}.wrap{padding:0 16px}.hero{padding:48px 0 40px}.card{padding:20px}.demo-box{padding:18px}}
+  html[data-theme="dark"]{--bg:#121417;--card:#1e2126;--card2:#181b20;--line:#2e333b;--text:#e8e9ea;--muted:#9aa3ad;--accent:#3aa96f;--accent2:#e8e9ea;--red:#e0544c}
+  html[data-theme="dark"] header{background:rgba(18,20,23,.94)}
+  html[data-theme="dark"] .num{color:#121417}
+  .btn:not(.ghost){color:#fff}
+  .theme-btn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;margin-left:18px}
+  @media(max-width:720px){.hero h1{font-size:32px}.nav a:not(.btn){display:none}.nav a.btn{display:inline-block;margin-left:10px}.hero-grid{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.grid3 .card:nth-child(2),.grid3 .card:nth-child(3){margin-top:0}.wrap{padding:0 16px}.hero{padding:48px 0 40px;text-align:center}.hero h1{margin-left:auto;margin-right:auto}.hero p{margin-left:auto;margin-right:auto}.hero .cta{justify-content:center}.theme-btn{margin-left:10px}.card{padding:20px}.demo-box{padding:18px}}
 </style>
+<script>(function(){try{var t=localStorage.getItem("receipted-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();</script>
 </head>
 <body>
 <header>
@@ -106,6 +112,7 @@
       <a href="#how" data-i18n="nav_how">How it works</a>
       <a href="#pricing" data-i18n="nav_pricing">Pricing</a>
       <a href="#faq">FAQ</a>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Switch to dark mode">🌙</button>
       <button class="lang" id="langBtn" onclick="toggleLang()">ES</button>
       <a class="btn small" href="mailto:hello@receipted.eu?subject=Demo" data-i18n="nav_cta">Book a demo</a>
     </nav>
@@ -386,6 +393,9 @@ function applyLang(){
   refreshStatus();
 }
 function toggleLang(){ lang = (lang === "en") ? "es" : "en"; applyLang(); }
+function setTheme(t){document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("receipted-theme",t);}catch(e){}var b=document.getElementById("themeBtn");if(b){b.textContent=t==="dark"?"☀️":"🌙";b.setAttribute("aria-label",t==="dark"?"Switch to light mode":"Switch to dark mode");}var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#121417":"#f7f4ee");}
+function toggleTheme(){setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark");}
+setTheme(document.documentElement.getAttribute("data-theme")||"light");
 function sealAll(){
   if (!window.crypto || !crypto.subtle){
     ledger[1] = H1_FIX; R2.prev_hash = H1_FIX; ledger[2] = H2_FIX;
